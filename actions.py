@@ -55,6 +55,29 @@ class Actions:
 
         # Get the direction from the list of words.
         direction = list_of_words[1]
+        valid_directions = {'N', 'S', 'E', 'O', 'U', 'D'}
+
+        DIR = {
+            'N': 'N', 'NORD': 'N',
+            'S': 'S', 'SUD': 'S',
+            'E': 'E', 'EST': 'E',
+            'O': 'O', 'OUEST': 'O',
+            'U': 'U', 'UP': 'U',
+            'D': 'D', 'DOWN': 'D'
+        }
+
+        direction = direction.upper()
+        direction = DIR.get(direction)
+    
+        if direction not in valid_directions:
+            print(f"\nDirection non reconnue. Les directions valides sont: N, S, E, O, U, D.\n")
+            return False
+
+
+        if direction not in valid_directions :
+            print(f"\nDirection '{direction}' non reconnue. Les directions valides sont: N, S, E, O, U, D.\n")
+            return False
+        
         # Move the player in the direction specified by the parameter.
         player.move(direction)
         return True
@@ -137,3 +160,4 @@ class Actions:
             print("\t- " + str(command))
         print()
         return True
+    

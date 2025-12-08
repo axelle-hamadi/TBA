@@ -25,37 +25,52 @@ class Game:
         self.commands["help"] = help
         quit = Command("quit", " : quitter le jeu", Actions.quit, 0)
         self.commands["quit"] = quit
-        go = Command("go", " <direction> : se déplacer dans une direction cardinale (N, E, S, O)", Actions.go, 1)
+        go = Command("go", " <direction> : se déplacer dans une direction cardinale (N, E, S, O, U, P)", Actions.go, 1)
         self.commands["go"] = go
         
         # Setup rooms
 
-        forest = Room("Forest", "une forêt enchantée. Vous entendez une brise légère à travers la cime des arbres.")
-        self.rooms.append(forest)
-        tower = Room("Tower", "une immense tour en pierre qui s'élève au dessus des nuages.")
-        self.rooms.append(tower)
-        cave = Room("Cave", "une grotte profonde et sombre. Des voix semblent provenir des profondeurs.")
+        plage = Room("Plage", "arrivez sur la plage. L’atmosphère est calme, presque trop silencieuse. Un sac militaire repose là, à moitié enterré, laissant percevoir une lampe torche et un morceau de tissu tâché de sang. Plus loin, une page de journal déchiré : « Ils m’ont enfermé. La clé est près de l’aigle. » Des traces de pas mènent vers l’intérieur de l’île.Que faire ? Suivre les traces… ou chercher d’autres indices ?")
+        self.rooms.append(plage)
+        phare = Room("Phare", " montez au sommet du phare. La vue est imprenable, mais l’atmosphère est lourde, chargée de mystère. Au pied du phare, un coffre métallique est scellé par un cadenas rouillé. À l’intérieur, vous trouvez une boussole ancienne et un carnet de notes griffonné en russe, parlant d’une « opération secrète » sur l’île. Le vent souffle fort, et au loin, vous apercevez la silhouette d’un hangar abandonné.Que faire ? Descendre et explorer le hangar… ou rester au phare pour chercher d’autres indices ?")
+        self.rooms.append(phare)
+        entrée = Room("Entrée du hangar", "parvenez dans un vieil hangar qui semble avoir été réquisitionné par les forces soviétiques. L’atmosphère est mystérieuse et légèrement inquiétante… Dans l’entrée, pas de meubles, seulement une horloge obsolète et une forte odeur d’huile de moteur. Vous apercevez une porte qui mène vers une autre pièce du hangar.")
+        self.rooms.append(entrée)
+        cave = Room("Cave", "descendez dans une cave sombre et humide. Des caisses en bois empilées jusqu’au plafond dégagent une odeur de moisi. Au fond, une vieille moto soviétique est partiellement recouverte d’une bâche poussiéreuse. Sur une étagère, des outils rouillés et des pièces détachées sont éparpillés. Une lueur faible émane d’un coin, révélant un carnet de maintenance avec des annotations en russe.")
         self.rooms.append(cave)
-        cottage = Room("Cottage", "un petit chalet pittoresque avec un toit de chaume. Une épaisse fumée verte sort de la cheminée.")
-        self.rooms.append(cottage)
-        swamp = Room("Swamp", "un marécage sombre et ténébreux. L'eau bouillonne, les abords sont vaseux.")
-        self.rooms.append(swamp)
-        castle = Room("Castle", "un énorme château fort avec des douves et un pont levis. Sur les tours, des flèches en or massif.")
-        self.rooms.append(castle)
+        bureau = Room("Bureau", "pénétrez dans un bureau. Un aigle rouge en métal domine la pièce, ses ailes déployées sur un dossier poussiéreux. Sous un tiroir qui grince, quelque chose brille. Un carnet de bord traîne, rempli de noms barrés et de dates effacées à la hâte. Que faire ?")
+        self.rooms.append(bureau)
+        couloir = Room("Couloir", "arrivez dans un long couloir faiblement éclairé s’étire devant vous, bordé de portes closes. L’air est lourd, chargé d’une odeur de renfermé et de métal froid. Des éclats de voix lointaines résonnent, mêlés à des bruits mécaniques sourds. Au bout du couloir, une porte entrouverte laisse échapper une lumière vacillante.")
+        self.rooms.append(couloir)
+        atelier = Room("Atelier", "parvenez dans l’Atelier. L’air est lourd, chargé d’huile et de poussière. Des trous de balles jonchent le toit. Au centre de la pièce, l’épave d’un avion, le Lockheed Electra, se dresse comme un oiseau blessé avec ses ailes déchirées.Près de l’aile brisée, un morceau de métal brille faiblement, comme arrachée à la hâte. Sa forme évoque une pièce de mécanisme… Vous décidez de la prendre avec vous, qui sait, peut-être est-ce utile pour la suite ? Où aller ensuite ?")
+        self.rooms.append(atelier)
+        salle_des_cartes = Room("Salle des cartes", " découvrez une salle des cartes. Des cartes maritimes anciennes sont étalées sur une grande table en bois, certaines annotées de notes manuscrites. Un projecteur poussiéreux est braqué sur un mur, affichant des images floues d’une île inconnue. Des instruments de navigation, tels qu’un compas et un sextant, reposent à côté d’un journal de bord ouvert, révélant des entrées récentes parlant de mouvements suspects autour de l’île.")
+        self.rooms.append(salle_des_cartes)
+        chambre = Room("Chambre", "entrez dans une chambre spartiate. Un lit métallique est fixé au mur, recouvert d’une couverture usée. Une petite table de chevet porte une lampe à huile vacillante et un carnet griffonné. Sur le mur, une photo jaunie montre un groupe de soldats souriants, avec une inscription au dos : « Souvenirs de l’île ». Une armoire métallique est verrouillée, mais vous apercevez une clé accrochée à un crochet à côté de la porte.")
+        self.rooms.append(chambre)
+        salle_radio = Room("Salle radio", "pénétrez dans une salle radio. Des équipements de communication anciens occupent la pièce, avec des câbles emmêlés et des écrans clignotants. Une grande antenne est installée près d’une fenêtre, pointant vers le ciel. Sur un bureau, un carnet de transmission est ouvert, révélant des messages codés et des fréquences radio. Une carte de l’île est épinglée au mur, marquée de plusieurs points stratégiques.")
+        self.rooms.append(salle_radio)
+        passage = Room("Passage secret", "découvrez un passage secret. La lumière est faible, et l’air est humide et frais. Des murs de pierre brute entourent un chemin étroit qui semble mener plus profondément sous l’île. Des échos lointains résonnent, mêlés à des gouttes d’eau tombant du plafond. Au bout du passage, une lueur indique une sortie ou peut-être une autre pièce cachée.")
+        self.rooms.append(passage)
 
         # Create exits for rooms
 
-        forest.exits = {"N" : cave, "E" : None, "S" : castle, "O" : None}
-        tower.exits = {"N" : cottage, "E" : None, "S" : None, "O" : None}
-        cave.exits = {"N" : None, "E" : cottage, "S" : forest, "O" : None}
-        cottage.exits = {"N" : None, "E" : None, "S" : tower, "O" : cave}
-        swamp.exits = {"N" : tower, "E" : None, "S" : None, "O" : castle}
-        castle.exits = {"N" : forest, "E" : swamp, "S" : None, "O" : None}
+        plage.exits = {"N" : None, "E" : entrée, "S" : None, "O" : phare, "U" : None, "D" : None}
+        phare.exits = {"N" : None, "E" : plage, "S" : None, "O" : None, "U" : None, "D" : None}
+        entrée.exits = {"N" : None, "E" : bureau, "S" : None, "O" : plage, "U" : None, "D" : None}
+        bureau.exits = {"N" : salle_des_cartes, "E" : couloir, "S" : atelier, "O" : entrée, "U" : None, "D" : None}
+        couloir.exits = {"N" : salle_radio, "E" : chambre, "S" : None, "O" : bureau, "U" : None, "D" : cave}
+        cave.exits = {"N" : None, "E" : None, "S" : passage, "O" : None, "U" : couloir, "D" : None}
+        atelier.exits = {"N" : bureau, "E" : None, "S" : None, "O" : None, "U" : None, "D" : None}
+        salle_des_cartes.exits = {"N" : None, "E" : salle_radio, "S" : bureau, "O" : None, "U" : None, "D" : None}
+        salle_radio.exits = {"N" : None, "E" : None, "S" : couloir, "O" : salle_des_cartes, "U" : None, "D" : None}
+        chambre.exits = {"N" : None, "E" : None, "S" : None, "O" : couloir, "U" : None, "D" : None}
+        passage.exits = {"N" : None, "E" : phare, "S" : None, "O" : None, "U" : None, "D" : None}
 
         # Setup player and starting room
 
         self.player = Player(input("\nEntrez votre nom: "))
-        self.player.current_room = swamp
+        self.player.current_room = plage # Starting room
 
     # Play the game
     def play(self):
@@ -102,3 +117,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
