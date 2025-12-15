@@ -37,6 +37,8 @@ class Player():
     def __init__(self, name):
         self.name = name
         self.current_room = None
+        self.history = []
+        self.room_history = []
     
     # Define the move method.
     def move(self, direction):
@@ -49,8 +51,23 @@ class Player():
             return False
         
         # Set the current room to the next room.
+        self.history.append(self.current_room)
+        self.room_history.append(self.current_room)
+
         self.current_room = next_room
         print(self.current_room.get_long_description())
         return True
-
     
+    def get_history(self):
+        if not self.history:
+            return "Aucune pièce visitée précédemment."
+        return "Pièces visitées précédemment:\n" + "\n".join([f"- {room.name}" for room in self.history])
+
+    def go_back(self):
+        if not self.room_history:
+            print("\nImpossible de revenir en arrière : aucun historique.\n")
+            return False
+        previous_room = self.room_history.pop()  # Récupère la dernière pièce visitée
+        self.current_room = previous_room
+        print(self.current_room.get_long_description())
+        return True

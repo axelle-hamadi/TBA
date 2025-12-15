@@ -161,3 +161,32 @@ class Actions:
         print()
         return True
     
+
+
+    def history(game, list_of_words, number_of_parameters):
+        if len(list_of_words) != 1:  # "history" sans paramètre
+            command_word = list_of_words[0]
+            print(MSG0.format(command_word=command_word))
+            return False
+        print(game.player.get_history())  # Affiche l'historique
+        return True
+
+    """def back(game, list_of_words, number_of_parameters):
+        if len(list_of_words) != 1:  # "back" sans paramètre
+            print(MSG0.format(command_word="back"))
+            return False
+        if not game.player.history:
+            print("\nAucune pièce précédente à revenir.\n")
+            return False
+        last_direction = game.player.history.pop()  # Récupère la dernière direction
+        game.player.move(last_direction)  # Déplace le joueur dans la direction précédente
+        return True
+"""
+
+    def back(game, list_of_words, number_of_parameters):
+        if len(list_of_words) != 1:  # "back" sans paramètre
+            command_word = list_of_words[0]
+            print(MSG0.format(command_word=command_word))
+            return False
+
+        return game.player.go_back()  # Appelle la méthode go_back du joueur
