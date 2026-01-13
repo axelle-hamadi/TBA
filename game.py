@@ -6,6 +6,7 @@ from room import Room
 from player import Player
 from command import Command
 from actions import Actions
+from door import Door
 
 class Game:
 
@@ -32,45 +33,86 @@ class Game:
         self.commands["history"] = history
         back = Command("back", " : revenir à la pièce précédente", Actions.back, 0)
         self.commands["back"] = back
-        
+        inventory = Command("inventory", " : afficher l'inventaire du joueur", Actions.inventory, 0)
+        self.commands["inventory"] = inventory
+        look = Command("look", " : examiner la pièce actuelle", Actions.look, 0)
+        self.commands["look"] = look
+        take = Command("take", " <item> : prendre un objet", Actions.take, 1)
+        self.commands["take"] = take
+        drop = Command("drop", " <item> : déposer un objet", Actions.drop, 1)
+        self.commands["drop"] = drop
+        check = Command("check", " : vérifier le contenu de l'inventaire", Actions.inventory, 0)
+        self.commands["check"] = check
+        use = Command("use", " <item> [target] : utiliser un objet, éventuellement sur une cible", Actions.use_item, 1)
+        self.commands["use"] = use
+        status_cmd = Command("status", " : afficher le statut du joueur", Actions.status, 0)
+        self.commands["status"] = status_cmd
+
+
         # Setup rooms
 
-        plage = Room("Plage", "arrivez sur la plage. L’atmosphère est calme, presque trop silencieuse. Un sac militaire repose là, à moitié enterré, laissant percevoir une lampe torche et un morceau de tissu tâché de sang. Plus loin, une page de journal déchiré : « Ils m’ont enfermé. La clé est près de l’aigle. » Des traces de pas mènent vers l’intérieur de l’île.Que faire ? Suivre les traces… ou chercher d’autres indices ?")
+        plage = Room("Plage", "arrivez sur la plage. L’atmosphère est calme, presque trop silencieuse. Un sac militaire repose là, à moitié enterré, laissant percevoir une lampe torche et un morceau de tissu tâché de sang. Plus loin, une page de journal déchiré : « Ils m’ont enfermé. La clé est près de l’aigle. » Des traces de pas mènent vers l’intérieur de l’île.Que faire ? Suivre les traces… ou chercher d’autres indices ?", dark=False)
+        plage.add_item("lampe", "Une lampe torche usée mais toujours fonctionnelle, utile pour éclairer les endroits sombres.", 0.02)
+        plage.add_item("page_journal", "Une page de journal déchirée avec un message mystérieux", 0.01)
         self.rooms.append(plage)
-        phare = Room("Phare", " montez au sommet du phare. La vue est imprenable, mais l’atmosphère est lourde, chargée de mystère. Au pied du phare, un coffre métallique est scellé par un cadenas rouillé. À l’intérieur, vous trouvez une boussole ancienne et un carnet de notes griffonné en russe, parlant d’une « opération secrète » sur l’île. Le vent souffle fort, et au loin, vous apercevez la silhouette d’un hangar abandonné.Que faire ? Descendre et explorer le hangar… ou rester au phare pour chercher d’autres indices ?")
+
+        phare = Room("Phare", " montez au sommet du phare. La vue est imprenable, mais l’atmosphère est lourde, chargée de mystère. Au pied du phare, un coffre métallique est scellé par un cadenas rouillé. À l’intérieur, vous trouvez une boussole ancienne et un carnet de notes griffonné en russe, parlant d’une « opération secrète » sur l’île. Le vent souffle fort, et au loin, vous apercevez la silhouette d’un hangar abandonné.Que faire ? Descendre et explorer le hangar… ou rester au phare pour chercher d’autres indices ?", dark=False)
         self.rooms.append(phare)
-        entrée = Room("Entrée du hangar", "parvenez dans un vieil hangar qui semble avoir été réquisitionné par les forces soviétiques. L’atmosphère est mystérieuse et légèrement inquiétante… Dans l’entrée, pas de meubles, seulement une horloge obsolète et une forte odeur d’huile de moteur. Vous apercevez une porte qui mène vers une autre pièce du hangar.")
+        porte_phare = Door(phare, locked=True, required_key="cle_phare",
+                   description="La porte rouillée du vieux phare")
+        phare.broken = True  # Le mécanisme du phare est cassé au début
+
+        entrée = Room("Entrée du hangar", "parvenez dans un vieil hangar qui semble avoir été réquisitionné par les forces soviétiques. L’atmosphère est mystérieuse et légèrement inquiétante… Dans l’entrée, pas de meubles, seulement une horloge obsolète et une forte odeur d’huile de moteur. Vous apercevez une porte qui mène vers une autre pièce du hangar.", dark=False)
         self.rooms.append(entrée)
-        cave = Room("Cave", "descendez dans une cave sombre et humide. Des caisses en bois empilées jusqu’au plafond dégagent une odeur de moisi. Au fond, une vieille moto soviétique est partiellement recouverte d’une bâche poussiéreuse. Sur une étagère, des outils rouillés et des pièces détachées sont éparpillés. Une lueur faible émane d’un coin, révélant un carnet de maintenance avec des annotations en russe.")
+
+        cave = Room("Cave", "descendez dans une cave sombre et humide. Des caisses en bois empilées jusqu’au plafond dégagent une odeur de moisi. Au fond, une vieille moto soviétique est partiellement recouverte d’une bâche poussiéreuse. Sur une étagère, des outils rouillés et des pièces détachées sont éparpillés. Une lueur faible émane d’un coin, révélant un carnet de maintenance avec des annotations en russe.", dark=True)
+        cave.add_item("dossier", "Un dossier en cuir contenant des documents confidentiels sur des opérations militaire.", 0.4)
         self.rooms.append(cave)
-        bureau = Room("Bureau", "pénétrez dans un bureau. Un aigle rouge en métal domine la pièce, ses ailes déployées sur un dossier poussiéreux. Sous un tiroir qui grince, quelque chose brille. Un carnet de bord traîne, rempli de noms barrés et de dates effacées à la hâte. Que faire ?")
+        porte_cave = Door(cave, locked=True, required_key="cle_mysterieuse", 
+                  description="Une lourde porte métallique menant à la cave")
+
+        bureau = Room("Bureau", "pénétrez dans un bureau. Un aigle rouge en métal domine la pièce, ses ailes déployées sur un dossier poussiéreux. Sous un tiroir qui grince, quelque chose brille. Un carnet de bord traîne, rempli de noms barrés et de dates effacées à la hâte. Que faire ?", dark=False)
+        bureau.add_item("carnet_bord", "Un carnet de bord rempli de noms barrés et de dates effacées à la hâte.", 0.3)
+        bureau.add_item("cle_mysterieuse", "Une clé en métal rouillé, peut être utilisée pour ouvrir une porte.", 0.015)
+        bureau.add_item("montre ", "Une montre étincelante ancienne avec un cadran en or.", 0.1)
         self.rooms.append(bureau)
-        couloir = Room("Couloir", "arrivez dans un long couloir faiblement éclairé s’étire devant vous, bordé de portes closes. L’air est lourd, chargé d’une odeur de renfermé et de métal froid. Des éclats de voix lointaines résonnent, mêlés à des bruits mécaniques sourds. Au bout du couloir, une porte entrouverte laisse échapper une lumière vacillante.")
+
+        couloir = Room("Couloir", "arrivez dans un long couloir faiblement éclairé s’étire devant vous, bordé de portes closes. L’air est lourd, chargé d’une odeur de renfermé et de métal froid. Des éclats de voix lointaines résonnent, mêlés à des bruits mécaniques sourds. Au bout du couloir, une porte entrouverte laisse échapper une lumière vacillante.", dark=False)
         self.rooms.append(couloir)
-        atelier = Room("Atelier", "parvenez dans l’Atelier. L’air est lourd, chargé d’huile et de poussière. Des trous de balles jonchent le toit. Au centre de la pièce, l’épave d’un avion, le Lockheed Electra, se dresse comme un oiseau blessé avec ses ailes déchirées.Près de l’aile brisée, un morceau de métal brille faiblement, comme arrachée à la hâte. Sa forme évoque une pièce de mécanisme… Vous décidez de la prendre avec vous, qui sait, peut-être est-ce utile pour la suite ? Où aller ensuite ?")
+
+        atelier = Room("Atelier", "parvenez dans l’Atelier. L’air est lourd, chargé d’huile et de poussière. Des trous de balles jonchent le toit. Au centre de la pièce, l’épave d’un avion, le Lockheed Electra, se dresse comme un oiseau blessé avec ses ailes déchirées.Près de l’aile brisée, un morceau de métal brille faiblement, comme arrachée à la hâte. Sa forme évoque une pièce de mécanisme… Vous décidez de la prendre avec vous, qui sait, peut-être est-ce utile pour la suite ? Où aller ensuite ?", dark=False)
+        atelier.add_item("piece_mecanique", "Une petite pièce mécanique complexe probablement un composant d'une machine plus grande.", 0.5)
         self.rooms.append(atelier)
-        salle_des_cartes = Room("Salle des cartes", " découvrez une salle des cartes. Des cartes maritimes anciennes sont étalées sur une grande table en bois, certaines annotées de notes manuscrites. Un projecteur poussiéreux est braqué sur un mur, affichant des images floues d’une île inconnue. Des instruments de navigation, tels qu’un compas et un sextant, reposent à côté d’un journal de bord ouvert, révélant des entrées récentes parlant de mouvements suspects autour de l’île.")
+
+        salle_des_cartes = Room("Salle des cartes", " découvrez une salle des cartes. Des cartes maritimes anciennes sont étalées sur une grande table en bois, certaines annotées de notes manuscrites. Un projecteur poussiéreux est braqué sur un mur, affichant des images floues d’une île inconnue. Des instruments de navigation, tels qu’un compas et un sextant, reposent à côté d’un journal de bord ouvert, révélant des entrées récentes parlant de mouvements suspects autour de l’île.", dark=False)
+        salle_des_cartes.add_item("carte", "Une carte du Pacifique décrivant l'itinéraire vers Vladivostok. Est-ce à cet endroit que les Soviétiques cherchent à emmener Amélia ?", 0.2)
         self.rooms.append(salle_des_cartes)
-        chambre = Room("Chambre", "entrez dans une chambre spartiate. Un lit métallique est fixé au mur, recouvert d’une couverture usée. Une petite table de chevet porte une lampe à huile vacillante et un carnet griffonné. Sur le mur, une photo jaunie montre un groupe de soldats souriants, avec une inscription au dos : « Souvenirs de l’île ». Une armoire métallique est verrouillée, mais vous apercevez une clé accrochée à un crochet à côté de la porte.")
+
+        chambre = Room("Chambre", "entrez dans une chambre spartiate. Un lit métallique est fixé au mur, recouvert d’une couverture usée. Une petite table de chevet porte une lampe à huile vacillante et un carnet griffonné. Sur le mur, une photo jaunie montre un groupe de soldats souriants, avec une inscription au dos : « Souvenirs de l’île ». Une armoire métallique est verrouillée, mais vous apercevez une clé accrochée à un crochet à côté de la porte.", dark=False)
+        chambre.add_item("miroir", "Un miroir compact avec un cadre en argent, parfait pour se recoiffer ou envoyer des signaux lumineux.", 0.35)
         self.rooms.append(chambre)
-        salle_radio = Room("Salle radio", "pénétrez dans une salle radio. Des équipements de communication anciens occupent la pièce, avec des câbles emmêlés et des écrans clignotants. Une grande antenne est installée près d’une fenêtre, pointant vers le ciel. Sur un bureau, un carnet de transmission est ouvert, révélant des messages codés et des fréquences radio. Une carte de l’île est épinglée au mur, marquée de plusieurs points stratégiques.")
+
+        salle_radio = Room("Salle radio", "pénétrez dans une salle radio. Des équipements de communication anciens occupent la pièce, avec des câbles emmêlés et des écrans clignotants. Une grande antenne est installée près d’une fenêtre, pointant vers le ciel. Sur un bureau, un carnet de transmission est ouvert, révélant des messages codés et des fréquences radio. Une carte de l’île est épinglée au mur, marquée de plusieurs points stratégiques.", dark=False)
+        salle_radio.add_item("cle_phare", "Une clé en laiton ornée, probablement utilisée pour accéder au phare.", 0.05)
         self.rooms.append(salle_radio)
-        passage = Room("Passage secret", "découvrez un passage secret. La lumière est faible, et l’air est humide et frais. Des murs de pierre brute entourent un chemin étroit qui semble mener plus profondément sous l’île. Des échos lointains résonnent, mêlés à des gouttes d’eau tombant du plafond. Au bout du passage, une lueur indique une sortie ou peut-être une autre pièce cachée.")
+
+        passage = Room("Passage secret", "découvrez un passage secret. Obscur, et l’air y est humide et frais. Des murs de pierre brute entourent un chemin étroit qui semble mener plus profondément sous l’île. Des échos lointains résonnent, mêlés à des gouttes d’eau tombant du plafond. Au bout du passage, une lueur indique une sortie ou peut-être une autre pièce cachée.", dark=True)
         self.rooms.append(passage)
 
         # Create exits for rooms
 
-        plage.exits = {"N" : None, "E" : entrée, "S" : None, "O" : phare, "U" : None, "D" : None}
+        plage.exits = {"N" : None, "E" : entrée, "S" : None, "O" : porte_phare, "U" : None, "D" : None}
         phare.exits = {"N" : None, "E" : plage, "S" : None, "O" : None, "U" : None, "D" : None}
         entrée.exits = {"N" : None, "E" : bureau, "S" : None, "O" : plage, "U" : None, "D" : None}
         bureau.exits = {"N" : salle_des_cartes, "E" : couloir, "S" : atelier, "O" : entrée, "U" : None, "D" : None}
-        couloir.exits = {"N" : salle_radio, "E" : chambre, "S" : None, "O" : bureau, "U" : None, "D" : cave}
+        couloir.exits = {"N" : salle_radio, "E" : chambre, "S" : None, "O" : bureau, "U" : None, "D" : porte_cave}
         cave.exits = {"N" : None, "E" : None, "S" : passage, "O" : None, "U" : couloir, "D" : None}
         atelier.exits = {"N" : bureau, "E" : None, "S" : None, "O" : None, "U" : None, "D" : None}
         salle_des_cartes.exits = {"N" : None, "E" : salle_radio, "S" : bureau, "O" : None, "U" : None, "D" : None}
         salle_radio.exits = {"N" : None, "E" : None, "S" : couloir, "O" : salle_des_cartes, "U" : None, "D" : None}
         chambre.exits = {"N" : None, "E" : None, "S" : None, "O" : couloir, "U" : None, "D" : None}
         passage.exits = {"N" : None, "E" : phare, "S" : None, "O" : None, "U" : None, "D" : None}
+
 
         # Setup player and starting room
 

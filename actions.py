@@ -65,14 +65,12 @@ class Actions:
             'U': 'U', 'UP': 'U',
             'D': 'D', 'DOWN': 'D'
         }
-
         direction = direction.upper()
         direction = DIR.get(direction)
     
         if direction not in valid_directions:
             print(f"\nDirection non reconnue. Les directions valides sont: N, S, E, O, U, D.\n")
             return False
-
 
         if direction not in valid_directions :
             print(f"\nDirection '{direction}' non reconnue. Les directions valides sont: N, S, E, O, U, D.\n")
@@ -81,6 +79,8 @@ class Actions:
         # Move the player in the direction specified by the parameter.
         player.move(direction)
         return True
+    
+    
 
     def quit(game, list_of_words, number_of_parameters):
         """
@@ -171,18 +171,7 @@ class Actions:
         print(game.player.get_history())  # Affiche l'historique
         return True
 
-    """def back(game, list_of_words, number_of_parameters):
-        if len(list_of_words) != 1:  # "back" sans paramètre
-            print(MSG0.format(command_word="back"))
-            return False
-        if not game.player.history:
-            print("\nAucune pièce précédente à revenir.\n")
-            return False
-        last_direction = game.player.history.pop()  # Récupère la dernière direction
-        game.player.move(last_direction)  # Déplace le joueur dans la direction précédente
-        return True
-"""
-
+    
     def back(game, list_of_words, number_of_parameters):
         if len(list_of_words) != 1:  # "back" sans paramètre
             command_word = list_of_words[0]
@@ -190,3 +179,183 @@ class Actions:
             return False
 
         return game.player.go_back()  # Appelle la méthode go_back du joueur
+
+
+   
+    def inventory(game, list_of_words, number_of_parameters):
+        """
+        Affiche le contenu de l'inventaire du joueur.
+    
+        Args:
+            game (Game): The game object.
+            list_of_words (list): The list of words in the command.
+            number_of_parameters (int): The number of parameters expected by the command.
+
+        Returns:
+            bool: True if the command was executed successfully, False otherwise.
+
+        """
+        # If the number of parameters is incorrect, print an error message and return False.
+        l = len(list_of_words)
+        if l != number_of_parameters + 1:
+            command_word = list_of_words[0]
+            print(MSG0.format(command_word=command_word))
+            return False
+        
+        # Afficher l'inventaire
+        print(game.player.get_inventory())
+        return True
+    
+
+    def look(game, list_of_words, number_of_parameters):
+        """
+        Examine la pièce actuelle et affiche sa description complète.
+        
+        Args:
+            game (Game): The game object.
+            list_of_words (list): The list of words in the command.
+            number_of_parameters (int): The number of parameters expected by the command.
+
+        Returns:
+            bool: True if the command was executed successfully, False otherwise.
+
+        """
+        l = len(list_of_words)
+        if l != number_of_parameters + 1:
+            command_word = list_of_words[0]
+            print(MSG0.format(command_word=command_word))
+            return False
+    
+        player = game.player
+        current_room = player.current_room
+        print(current_room.get_long_description())
+        return True
+    
+
+    def take(game, list_of_words, number_of_parameters):
+        """
+        Prend un objet dans la pièce actuelle.
+        
+        Args:
+            game (Game): The game object.
+            list_of_words (list): The list of words in the command.
+            number_of_parameters (int): The number of parameters expected by the command.
+
+        Returns:
+            bool: True if the command was executed successfully, False otherwise.
+
+        """
+        l = len(list_of_words)
+        # If the number of parameters is incorrect, print an error message and return False.
+        if l != number_of_parameters + 1:
+            command_word = list_of_words[0]
+            print(MSG1.format(command_word=command_word))
+            return False
+        
+        item_name = list_of_words[1]
+        player = game.player
+        current_room = player.current_room
+        
+        # Vérifier si l'objet est dans la pièce
+        if item_name in current_room.items:
+            item_data = current_room.items[item_name]
+            item_description = item_data['description']
+            item_weight = float(item_data['weight'])
+        
+        # Essaie d'ajouter l'objet
+            if player.add_item(item_name, item_description, item_weight):
+                current_room.remove_item(item_name)
+                print(f"Vous avez pris l'objet '{item_name}' ({item_weight}kg)")
+                # AFFICHE LE POIDS ACTUEL
+                print(f"Poids actuel: {player.current_weight:.2f}kg/{player.max_weight}kg")
+            # Le message d'erreur (trop lourd) est déjà dans add_item()
+        else:
+            print(f"Il n'y a pas de '{item_name}' dans cette pièce.")
+            if current_room.items:
+                print("Objets disponibles dans cette pièce:")
+                for available_item in current_room.items.keys():
+                    print(f"  - {available_item}")
+    
+        return True
+    
+    def drop(game, list_of_words, number_of_parameters):
+        """
+        Dépose un objet de l'inventaire dans la pièce actuelle.
+        
+        Args:
+            game (Game): The game object.
+            list_of_words (list): The list of words in the command.
+            number_of_parameters (int): The number of parameters expected by the command.
+
+        Returns:
+            bool: True if the command was executed successfully, False otherwise.
+
+        """
+        l = len(list_of_words)
+        # If the number of parameters is incorrect, print an error message and return False.
+        if l != number_of_parameters + 1:
+            command_word = list_of_words[0]
+            print(MSG1.format(command_word=command_word))
+            return False
+        
+        item_name = list_of_words[1]
+        player = game.player
+        
+        if player.has_item(item_name):
+            # Récupère le poids avant de supprimer
+            item_data = player.inventory[item_name]
+            item_weight = player.inventory[item_name]['weight']
+            item_description = player.inventory[item_name]['description']
+        
+            # Dépose l'objet
+            player.current_room.add_item(item_name, item_description, item_weight)
+            player.remove_item(item_name)
+            print(f"Vous avez déposé: {item_name} ({item_weight}kg)")
+            # AFFICHE LE POIDS ACTUEL
+            print(f"Poids actuel: {player.current_weight:.2f}kg/{player.max_weight}kg")
+        else:
+            print(f"Vous n'avez pas de '{item_name}' dans votre inventaire.")
+        return True
+
+
+    def use_item(game, list_of_words, number_of_parameters):
+        """
+        Utilise un objet spécial directement.
+    
+        Args:
+            game (Game): The game object.
+            list_of_words (list): The list of words in the command.
+            number_of_parameters (int): The number of parameters expected by the command.
+
+        Returns:
+            bool: True if the command was executed successfully, False otherwise.
+
+        """
+        l = len(list_of_words)
+        if l != 2:  # Exactement "use" + nom_objet
+            command_word = list_of_words[0]
+            print(MSG1.format(command_word=command_word))
+            print("Exemple: 'use lampe'")
+            return False
+    
+        item_name = list_of_words[1].lower()
+        player = game.player
+    
+        # Vérifier si le joueur possède l'objet
+        if not player.has_item(item_name):
+         
+            print(f"Vous ne possédez pas de '{item_name}'.")
+            return False
+    
+        # Utiliser l'objet directement
+        return player.use_item(item_name)
+    
+
+    def status(game, list_of_words, number_of_parameters):
+        """Affiche l'état du joueur."""
+        if len(list_of_words) != 1:
+            print(MSG0.format(command_word=list_of_words[0]))
+            return False
+    
+        return game.player.check_status()
+    
