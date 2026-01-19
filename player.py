@@ -44,6 +44,9 @@ class Player():
         self.max_weight = max_weight  # Poids maximum en kg
         self.current_weight = 0.0  # Poids actuel en kg
         self.hiden = False  # True si le joueur est caché
+        self.health = 100  # Points de vie (0-100)
+        self.max_health = 100
+        self.wounded = False  # True si blessé
 
     
     # Define the move method.
@@ -196,10 +199,63 @@ class Player():
     Signé : Yakovlev
     À détruire après lecture.
             """
-            print("📁 La poussière s’envole quand vous soulevez délicatement la couverture en cuir craquelé. À l’intérieur de ce dossier jauni :")
+            print("📁 La poussière s’envole quand vous soulevez délicatement la couverture en cuir craquelé :")
             print(dossier_text)
             return True
+        
+        # carte - donne des indices
+        elif item_name == "carte":
+            print("""
+        🗺️  VOUS DÉPLIEZ LA CARTE DE L'ÎLE :
+
+    ╔═══════════════════════════════════════════════════════════════╗      
+    ║ ╭──────────╮     O     ╭──────────╮                           ║
+    ║ │  PLAGE   │ ───────→  │  PHARE   │                            ║
+    ║ ╰─────┬────╯(cle_phare)╰──────────╯                          ║
+    ║       E                                                       ║
+    ║       ↓                                                       ║
+    ║ ╭──────────╮     D     ╭──────────╮                           ║
+    ║ │ ENTRÉE   │ ───────→  │  CAVE    │                            ║
+    ║ ╰─────┬────╯ (cle_myst)╰─────┬────╯                           ║
+    ║       E                      O ⭐SECRET⭐                      ║                      
+    ║       ↓                      ↓                                ║ 
+    ║ ╭──────────╮     E     ╭──────────╮     E     ╭──────────╮    ║  
+    ║ │ BUREAU   │ ───────→  │ COULOIR  │           │ PASSAGE  │     ║ 
+    ║ ╰─────┬────╯           ╰─────┬────╯           ╰─────┬────╯    ║    
+    ║       S                      │                      E         ║ 
+    ║       ↓                      E                      ↓         ║
+    ║ ╭──────────╮           ╭──────────╮           ╭──────────╮    ║
+    ║ │ ATELIER  │           │ CHAMBRE  │           │  PHARE   │    ║
+    ║ ╰──────────╯           ╰──────────╯           ╰──────────╯    ║
+    ║                              ↑                                ║
+    ║                              S                               ║
+    ║                              ↑                                ║
+    ║                         ╭──────────╮                         ║
+    ║                         │ S.RADIO  │                         ║
+    ║                         ╰─────┬────╯                         ║
+    ║                               N                              ║
+    ║                               ↑                              ║
+    ║                         ╭──────────╮                         ║
+    ║                         │ S.CARTES │                         ║ 
+    ║                         ╰──────────╯                         ║    
+    ║                                                              ║
+    ╚═══════════════════════════════════════════════════════════════╝  
+
+""")
     
+    # Révéler le passage secret
+            if not hasattr(self, 'secrets_known'):
+                self.secrets_known = []
+    
+            if "passage_cave" not in self.secrets_known:
+                self.secrets_known.append("passage_cave")
+                print("\n" + "═" * 50)
+                print("💡 PASSAGE SECRET DÉCOUVERT !")
+                print("   Dans la CAVE : tapez 'go O' afin d'y accéder")
+                print("═" * 50)
+    
+            return True
+        
         # Clé mystérieuse - déverrouille automatiquement les portes verrouillées dans la pièce
         elif item_name == "cle_mysterieuse":
             print("🔑 La clé mystérieuse brille faiblement...")
@@ -211,17 +267,22 @@ class Player():
                         if isinstance(exit_loc, Door) and exit_loc.locked:
                             if exit_loc.required_key == "cle_mysterieuse":
                                 if exit_loc.unlock("cle_mysterieuse"):
+                                    print("\n" + "─" * 40)
+                                    print("💡 PORTE DÉVERROUILLÉE !")
+                                    print(f"   Maintenant tapez 'go {direction}' pour entrer.")
+                                    print("─" * 40)
                                     return True
                     except:
                         continue
-    
+
             print("Aucune porte ne semble correspondre à cette clé ici.")
             return True
     
         # Clé phare - déverrouille le phare
         elif item_name == "cle_phare":
-            print("🔑 La clé du phare est lourde et ancienne...")   
-            # Chercher une porte verrouillée dans la pièce actuelle
+            print("🔑 La clé du phare est lourde et ancienne...")
+            door_unlocked = False
+    
             for direction, exit_loc in self.current_room.exits.items():
                 if exit_loc is not None:
                     try:
@@ -229,11 +290,21 @@ class Player():
                         if isinstance(exit_loc, Door) and exit_loc.locked:
                             if exit_loc.required_key == "cle_phare":
                                 if exit_loc.unlock("cle_phare"):
-                                    return True
+                                    door_unlocked = True
+                                    print("\n" + "═" * 50)
+                                    print("🔓 PORTE DU PHARE OUVERTE !")
+                            
+                                    if self.current_room.name == "Plage":
+                                        print("   Depuis la Plage, tapez 'go O' pour entrer au Phare")
+                                    else:
+                                        print(f"   Tapez 'go {direction}' pour utiliser cette porte")
+                            print("═" * 50)
                     except:
                         continue
-        
-            print("Aucune porte du phare à déverrouiller ici.")
+    
+            if not door_unlocked:
+                print("Aucune porte du phare à déverrouiller ici.")
+    
             return True
     
         # Pièce mécanique - pour réparer
@@ -241,8 +312,8 @@ class Player():
             print("🔩 Vous examinez la pièce mécanique complexe...")
             # Vérifier si on est au phare et s'il est cassé
             if self.current_room.name == "Phare" and hasattr(self.current_room, 'broken') and self.current_room.broken:
-                print("🔧 Cette pièce semble parfaite pour réparer le mécanisme du phare !")
-                print("Voulez-vous l'utiliser ? (oui/non)")
+                print("🔧 La pièce s'insère parfaitement dans le mécanisme !")
+                print("✨ Le phare est maintenant opérationnel !")
                 # Logique pour réparer
                 return True
     
@@ -254,12 +325,18 @@ class Player():
             print("🪞 Le miroir reflète votre image...")
             # Vérifier si on est au phare et s'il est réparé
             if self.current_room.name == "Phare" and hasattr(self.current_room, 'broken') and not self.current_room.broken:
-                print("🌟 Vous orientez le miroir vers le mécanisme...")
-                print("💫 La lumière se reflète et active quelque chose !")
+                print("🌟 Vous orientez le miroir vers le mécanisme...et là un puissant rayon de lumière jaillit !")
+                print("✨ Votre signal alertera sans doute vos alliés !")
                 # Événement spécial
                 return True
     
             print("(Il pourrait réfléchir la lumière du phare)")
+            return True
+        
+        # Désinfectant - pour soigner
+        elif item_name == "desinfectant":
+            print("🧴 Vous utilisez le désinfectant pour nettoyer vos blessures.")
+            print("Vous vous sentez un peu mieux.")
             return True
     
         # Autres objets génériques
@@ -286,23 +363,22 @@ class Player():
                 self.current_room.light = True
                 self.hidden = False
                 print("💡 **LA LUMIÈRE VOUS DÉNONCE**")
-                print("   Le faisceau perce les ténèbres, vous exposant complètement.")
-                print("   Toute présence hostile vous repérera immédiatement.")
+                print("   Le faisceau perce les ténèbres, vous révélant des objets dissimulés.")
+                print("   Néanmoins toute présence hostile vous repérera immédiatement.")
                 print(self.current_room.get_long_description())
                 return True
             else:
                 # S'éteindre pour se cacher
                 self.current_room.light = False
                 self.hidden = True
-                print("🌑 **VOUS FONDEZ DANS L'OMBRE**")
-                print("   L'obscurité vous enveloppe comme un manteau.")
+                print("   Vous vous dissimulez dans l’obscurité.")
                 print("   Silencieux, invisible, prêt à surprendre...")
                 print(self.current_room.get_long_description())
                 return True
         else:
             # Pièce déjà lumineuse
             self.hidden = False
-            print("💡 Ici, Vous êtes visible par tous, soyer prudent !.")
+            print("💡 La lumière est déjà allumée : vous êtes visible par tous, soyez prudent !.")
             return True
         
     def check_status(self):
@@ -326,4 +402,30 @@ class Player():
         status += f"\n📦 Inventaire: {len(self.inventory)} objet(s)"
         print(status)
         return True
+    
+
+    
+    def take_damage(self, amount):
+        """Le joueur prend des dégâts."""
+        self.health = max(0, self.health - amount)
+        if self.health <= 30:
+            self.wounded = True
+            print(f"⚠️  Vous êtes blessé ! Santé: {self.health}/{self.max_health}")
+        return self.health > 0
+    
+    def heal(self, amount):
+        """Soigne le joueur."""
+        old_health = self.health
+        self.health = min(self.max_health, self.health + amount)
+        healed = self.health - old_health
+        
+        if self.health > 30:
+            self.wounded = False
+        
+        print(f"❤️  Santé: {old_health} → {self.health}/{self.max_health} (+{healed})")
+        
+        if self.health == self.max_health:
+            print("💪 Vous êtes en pleine forme !")
+        
+        return healed
     

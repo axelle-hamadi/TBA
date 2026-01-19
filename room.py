@@ -45,6 +45,8 @@ class Room:
         self.dark = dark  # True si la pièce est sombre
         self.light = False  # True si éclairée (par une lampe)
         self.broken = False  # True si mécanisme cassé
+        self.containers = {} # Conteneurs dans la pièce
+        self.characters = {} # PNJ dans la pièce
 
 
     # Define the get_exit method.
@@ -58,25 +60,71 @@ class Room:
     
     # Return a string describing the room's exits.
     def get_exit_string(self):
+        """Retourne les sorties VISIBLES seulement."""
         exit_string = "Sorties: " 
-        for exit in self.exits.keys():
-            if self.exits.get(exit) is not None:
-                exit_string += exit + ", "
+    
+        for direction in self.exits.keys():
+            if self.exits.get(direction) is not None:
+                # CACHER le O (Ouest) de la Cave (passage secret)
+                if self.name == "Cave" and direction == "O":
+                    continue  # Ne pas afficher cette direction
+            
+                exit_string += direction + ", "
+    
         exit_string = exit_string.strip(", ")
+    
+        if exit_string == "Sorties:":
+            return "Aucune sortie visible."
+    
         return exit_string
 
     # Return a long description of this room including exits.
     def get_long_description(self):
         """Retourne la description complète de la pièce."""
         if self.dark and not self.light:
-            description = f"\nVous {self.description}"
-            description += "\nL'obscurité vous enveloppe, dissimulant les détails."
-        else:
-            description = f"\nVous {self.description}"
-            description += self.get_items_description()
-            description += f"\n{self.get_exit_string()}\n"
-        return description
+            return """
+    🌑 L'OBSCURITÉ VOUS ENVELOPPE
 
+    Vous tendez les mains devant vous, mais ne voyez que du noir.
+    Des bruits étouffés, des craquements, mais aucune forme discernable.
+    Seules les sorties que vous avez mémorisées vous guident...
+    Eclairez cette pièce pour en révéler les secrets !
+
+    """ + self.get_exit_string() + "\n"
+    
+        # Pièce éclairée
+        description = f"\nVous {self.description}"
+
+        if hasattr(self, 'containers') and self.containers:
+            description += "\nVous remarquez :\n"
+            for container_name, container_data in self.containers.items():
+                status = ""
+                if container_data.get('opened', False):
+                    status = " (ouverte)"
+                elif container_data.get('locked', False):
+                    status = " (verrouillée à clé)"
+                else:
+                    status = " (fermée - essayez 'open " + container_name + "')"
+            
+                description += f"- {container_name}{status}\n"
+
+    
+        description += f"\n{self.get_exit_string()}\n"
+        return description
+    
+     
+    def get_items_description(self):
+        """Retourne une description des objets dans la pièce."""
+        if not self.items:
+            return ""
+    
+        result = "\nVous remarquez :\n"
+        for item_name, item_data in self.items.items():
+            result += f"- {item_name}: {item_data['description']}"
+            if 'weight' in item_data:
+                result += f" ({item_data['weight']}kg)"
+            result += "\n"
+        return result
 
     def get_inventory(self):
         """Retourne une chaîne formatée représentant le contenu de la pièce."""
@@ -102,16 +150,7 @@ class Room:
             return True
         return False
     
-    def get_items_description(self):
-        """Retourne une description des objets dans la pièce."""
-        if not self.items:
-            return ""
-    
-        result = "\nDans cette pièce, vous voyez:\n"
-        for item_name, item_data in self.items.items(): 
-            result += f"- {item_name}: {item_data['description']} (poids: {item_data['weight']}kg)\n"
-        return result
-    
+
 
     def light_up(self):
         """Allume la pièce."""
@@ -136,3 +175,56 @@ class Room:
             self.broken = False
             return True
         return False
+    
+
+    
+    def add_container(self, container_name, description, items=None):
+        """Ajoute un conteneur (armoire, coffre, etc.) à la pièce."""
+        self.containers[container_name] = {
+            'description': description,
+            'locked': False,
+            'items': items or {},
+            'opened': False
+        }
+    
+    def open_container(self, container_name):
+        """Ouvre un conteneur et retourne son contenu."""
+        if container_name not in self.containers:
+            return None
+        
+        container = self.containers[container_name]
+        
+        if container['locked']:
+            return "locked"
+        
+        container['opened'] = True
+        
+        # Transfère les objets du conteneur à la pièce
+        for item_name, item_data in container['items'].items():
+            self.add_item(item_name, item_data['description'], item_data.get('weight', 1.0))
+        
+        # Vide le conteneur
+        container['items'] = {}
+        
+        return container
+    
+    def add_character(self, character):
+        """Ajoute un PNJ à la pièce."""
+        self.characters[character.name] = character
+
+    def remove_character(self, character_name):
+        """Retire un PNJ de la pièce."""
+        if character_name in self.characters:
+            del self.characters[character_name]
+            return True
+        return False
+    
+    def get_characters_description(self):
+        """Retourne une description des PNJ dans la pièce."""
+        if not self.characters:
+            return ""
+    
+        result = "\nPersonnages présents :\n"
+        for char in self.characters.values():
+            result += f"- {char.name.capitalize()}: {char.description}\n"
+        return result

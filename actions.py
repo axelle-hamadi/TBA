@@ -80,7 +80,7 @@ class Actions:
         player.move(direction)
         return True
     
-    
+
 
     def quit(game, list_of_words, number_of_parameters):
         """
@@ -229,6 +229,10 @@ class Actions:
         player = game.player
         current_room = player.current_room
         print(current_room.get_long_description())
+        if not current_room.dark or current_room.light:
+                items_description = current_room.get_items_description()
+                if items_description:
+                    print(items_description)
         return True
     
 
@@ -359,3 +363,79 @@ class Actions:
     
         return game.player.check_status()
     
+
+
+    def health(game, list_of_words, number_of_parameters):
+        """Affiche l'état de santé du joueur."""
+        if len(list_of_words) != 1:
+            command_word = list_of_words[0]
+            print(MSG0.format(command_word=command_word))
+            return False
+    
+        player = game.player
+        health_bar = "█" * (player.health // 10) + "░" * (10 - player.health // 10)
+    
+        print(f"\n❤️  ÉTAT DE SANTÉ DE {player.name.upper()} :")
+        print(f"   [{health_bar}] {player.health}/{player.max_health}")
+    
+        if player.health == player.max_health:
+            print("   💪 En pleine forme !")
+        elif player.health >= 70:
+            print("   👍 Bon état")
+        elif player.health >= 40:
+            print("   😟 Légèrement blessé")
+        elif player.health >= 20:
+            print("   🤕 Gravement blessé - cherchez du désinfectant !")
+        else:
+            print("   🚨 CRITIQUE - Soins urgents nécessaires !")
+    
+        if player.wounded:
+            print("   ⚠️  Vous saignez - utilisez du désinfectant")
+    
+        return True
+
+
+    def open_container(game, list_of_words, number_of_parameters):
+        """Ouvre un conteneur (armoire, coffre, etc.)."""
+        l = len(list_of_words)
+        if l < 2:
+            print("Ouvrir quoi ? Exemple: 'open armoire'")
+            return False
+    
+        container_name = " ".join(list_of_words[1:])
+        player = game.player
+        current_room = player.current_room
+    
+        if container_name not in current_room.containers:
+            print(f"Il n'y a pas de '{container_name}' ici.")
+            return False
+    
+        container = current_room.containers[container_name]
+    
+        if container['opened']:
+            print(f"L'{container_name} est déjà ouverte.")
+            return True
+    
+        if container['locked']:
+            print(f"🔒 L'{container_name} est verrouillée.")
+            print(f"   Peut-être avez-vous besoin d'une clé...")
+            return False
+    
+        # Ouvre le conteneur
+        result = current_room.open_container(container_name)
+    
+        if result == "locked":
+            print(f"🔒 L'{container_name} est verrouillée.")
+        elif result:
+            print(f"🔓 Vous ouvrez l'{container_name}...")
+            print(f"   À l'intérieur, vous trouvez :")
+        
+            # Affiche le contenu original
+            for item_name in container.get('items', {}).keys():
+                print(f"   - {item_name}")
+        
+            print(f"\n💡 Les objets sont maintenant disponibles dans la pièce.")
+            print(f"   Utilisez 'look' pour les voir, puis 'take <objet>'.")
+            return True
+    
+        return False
