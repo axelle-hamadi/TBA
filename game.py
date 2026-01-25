@@ -7,6 +7,9 @@ from player import Player
 from command import Command
 from actions import Actions
 from door import Door
+from character import Character
+
+DEBUG = True
 
 class Game:
 
@@ -17,6 +20,8 @@ class Game:
         self.commands = {}
         self.player = None
         self.history = []
+        self.alert_level = 0  # 0: calme, 1: méfiant, 2: alerte, 3: chasse
+        self.turn_count = 0
     
     # Setup the game
     def setup(self):
@@ -51,6 +56,10 @@ class Game:
         self.commands["sante"] = health_cmd
         open_cmd = Command("open", " <conteneur> : ouvrir un conteneur (armoire, coffre)", Actions.open_container, 1)
         self.commands["open"] = open_cmd
+        talk = Command("talk", " <character> : parler à un personnage", Actions.talk, 1)
+        self.commands["talk"] = talk
+        free_cmd = Command("free", " : libérer un prisonnier ", Actions.free, 0)
+        self.commands["free"] = free_cmd
 
 
         # Setup rooms
@@ -109,6 +118,7 @@ class Game:
                 }
             }
         )
+
         # Pas verrouillée, pas ouverte
         chambre.containers["armoire"]['locked'] = False
         chambre.containers["armoire"]['opened'] = False
@@ -134,6 +144,97 @@ class Game:
         chambre.exits = {"N" : None, "E" : None, "S" : None, "O" : couloir, "U" : None, "D" : None}
         passage.exits = {"N" : None, "E" : phare, "S" : None, "O" : None, "U" : None, "D" : None}
 
+        # Create pnjs
+        amelie = Character(
+            "amelie", 
+            "Amelia Earhart, l'aviatrice disparue, enfermée dans la cave.",
+            cave,  # AMELIE DANS LA CAVE !
+            [
+                "Ils m'ont enfermée ici après le crash...",
+                "Le passage secret derrière les caisses... Je l'ai creusé.",
+                "J'ai caché des documents vitaux dans le dossier.",
+                "Les rats... ils gardent quelque chose...",
+                "L'officier dort parfois... c'est notre chance."
+            ],
+            roaming=False,  # Prisonnière
+            prisoner=True
+        )
+
+        # DEUX RATS DANS LA CAVE
+        rat_gris = Character(
+            "rat",
+            "Un gros rat gris aux yeux rouges brillants.",
+            cave,
+            [
+                "*Couinement menaçant*",
+                "*Montre les dents*",
+                "*Gratte furieusement le sol*",
+                "*Semble garder quelque chose*"
+            ],
+            roaming=True
+        )
+
+        rat_noir = Character(
+            "rat_noir",
+            "Un rat noir rapide et furtif.",
+            cave,
+            [
+            "*File entre vos pieds*",
+                "*Disparaît dans un trou du mur*",
+                "*Tient un objet métallique dans sa gueule*",
+                "*Observe Amelia avec méfiance*"
+            ],
+            roaming=True
+        )
+
+
+        # OFFICIER QUI DORT DANS LA CHAMBRE
+        officier_dort = Character(
+            "officier",
+            "Un officier soviétique endormi sur le lit.",
+            chambre,
+            [
+                "*ronfle bruyamment*",
+                "*murmure dans son sommeil*",
+                "...les plans... dans le coffre...",
+                "Amelia... ne doit pas... s'échapper..."
+            ],
+            roaming=False  # Il dort
+        )
+
+        # OFFICIERS QUI ARRIVENT DANS LE COULOIR
+        officier_patrouille1 = Character(
+            "gardien",
+            "Un garde soviétique en patrouille.",
+            couloir,
+            [
+                "Rien à signaler.",
+                "Le prisonnier est toujours en cave ?",
+                "Le commandant veut un rapport à minuit.",
+                "*Inspecte les portes*"
+            ],
+            roaming=True
+        )
+
+        officier_patrouille2 = Character(
+            "soldat",
+            "Un jeune soldat soviétique nerveux.",
+            couloir,
+            [
+                "J'ai entendu des bruits en bas...",
+                "Ces rats dans la cave sont énormes !",
+                "Le prisonnier américain... elle murmure des choses.",
+                "Je déteste cette affectation."
+            ],
+            roaming=True
+        )
+
+        cave.add_character(amelie)
+        cave.add_character(rat_gris)
+        cave.add_character(rat_noir)
+        couloir.add_character(officier_patrouille1)
+        couloir.add_character(officier_patrouille2)
+        chambre.add_character(officier_dort)
 
         # Setup player and starting room
 
@@ -144,11 +245,61 @@ class Game:
     def play(self):
         self.setup()
         self.print_welcome()
-        # Loop until the game is finished
+    
         while not self.finished:
+            self.turn_count += 1
+        
+            # Afficher l'état d'alerte
+            if self.alert_level > 0 and DEBUG:
+                alert_msgs = ["Calme", "Méfiant", "Alerte", "Chasse !"]
+                alert_index = int(self.alert_level)
+                print(f"[⚠️ Alerte: {alert_msgs[alert_index]}]")
+
+            # ----- L'INFECTION (PEUT TUER) -----
+            if self.player.update_infection():
+                print("\n" + "💀"*40)
+                print("GAME OVER - Vous êtes mort d'infection")
+                print("💀"*40)
+                self.finished = True
+                break
+        
+                # ----- AFFICHER COMPTE À REBOURS INFECTION -----
+            if hasattr(self.player, 'bitten_by_rat') and self.player.bitten_by_rat:
+                if not hasattr(self.player, 'infected') or not self.player.infected:
+                    print(f"\n[🩸 INFECTION: {self.player.bite_timer} tours avant mort]")
+                else:
+                    print(f"\n[💀 INFECTION ACTIVE: {self.player.health} PV]")
+
+            # Gérer les PNJs et l'alerte
+            self.update_npcs_and_alert()    
+        
             # Get the command from the player
             self.process_command(input("> "))
+    
         return None
+
+    def update_npcs_and_alert(self):
+        """Met à jour les PNJs et le niveau d'alerte."""
+        # Déplacer les PNJs aléatoirement
+        for room in self.rooms:
+            for character in list(room.characters.values()):
+                result = character.move(self.player)
+                if result :
+                    print(result)
+
+        # Augmenter l'alerte si le joueur fait du bruit dans la cave
+        if self.player.current_room.name == "Cave":
+            # Certaines actions font plus de bruit
+            if not hasattr(self, '_alert_float'):
+                self._alert_float = 0.0
+
+            self._alert_float += 0.1
+            self.alert_level = min(3, int(self._alert_float))
+        
+            # Si alerte élevée, les officiers viennent vérifier
+            if self.alert_level >= 2 and self.turn_count % 5 == 0:
+                # self.send_guards_to_check()
+                pass
 
     # Process the command entered by the player
     def process_command(self, command_string) -> None:

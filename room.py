@@ -107,8 +107,8 @@ class Room:
                     status = " (fermée - essayez 'open " + container_name + "')"
             
                 description += f"- {container_name}{status}\n"
-
     
+        description += self.get_characters_description()
         description += f"\n{self.get_exit_string()}\n"
         return description
     
@@ -152,10 +152,38 @@ class Room:
     
 
 
-    def light_up(self):
-        """Allume la pièce."""
-        if self.dark:
+    def light_up(self, player=None):
+        """Allume la pièce et déclenche des événements."""
+        if self.dark and not self.light:
             self.light = True
+        
+            # ÉVÉNEMENT SPÉCIAL : Amelia dans la cave
+            if self.name == "Cave" and "amelie" in self.characters:
+                print("\n" + "🌟"*30)
+            
+                print("\nDans un coin sombre, vous distinguez une silhouette...")
+                print("C'est AMELIA EARHART, ligotée avec des cordes !")
+                print("Elle cligne des yeux, aveuglée par la lumière soudaine.")
+                print()
+            
+                amelia = self.characters["amelie"]
+            
+                # NOUVEAU DIALOGUE - PAS DE CLÉ NÉCESSAIRE
+                dialogue_special = [
+                    "Mon Dieu... enfin quelqu'un !",
+                    "Je suis Amelia Earhart... ils m'ont ligotée ici.",
+                    "Ces rats... porteurs d'une maladie mortelle.",
+                    "Une morsure = infection mortelle sans désinfectant.",
+                    "Défaites mes liens, je vous en supplie !",
+                    "Utilisez la commande 'free' pour me libérer."
+                ]
+            
+                for line in dialogue_special:
+                    print(f"Amelia: « {line} »")
+            
+                print("\n💡 Les cordes semblent juste nouées, pas verrouillées.")
+                print("   Vous pourriez les défaire à la main...")
+        
             return True
         return False
     
@@ -226,5 +254,14 @@ class Room:
     
         result = "\nPersonnages présents :\n"
         for char in self.characters.values():
-            result += f"- {char.name.capitalize()}: {char.description}\n"
+            status = ""
+            if hasattr(char, 'sleeping') and char.sleeping:
+                status = " 💤 (endormi)"
+            elif hasattr(char, 'prisoner') and char.prisoner:
+                status = " 🔒 (ligotée)"
+            elif "rat" in char.name:
+                status = " 🐀"
+        
+            result += f"- {char.name.capitalize()}: {char.description}{status}\n"
         return result
+    

@@ -439,3 +439,120 @@ class Actions:
             return True
     
         return False
+    
+    def talk(game, list_of_words, number_of_parameters):
+        """
+        Parler à un PNJ.
+    
+        Args:
+            game (Game): The game object.
+            list_of_words (list): The list of words in the command.
+            number_of_parameters (int): The number of parameters expected by the command.
+
+        Returns:
+            bool: True if the command was executed successfully, False otherwise.
+        """
+        l = len(list_of_words)
+        if l != 2:  # "talk" + nom_pnj
+            print("Usage: talk <nom_du_personnage>")
+            return False
+    
+        pnj_name = list_of_words[1].lower()
+        player = game.player
+        current_room = player.current_room
+    
+        # Vérifier si le PNJ est dans la pièce
+        if pnj_name not in current_room.characters:
+            print(f"Il n'y a pas de '{pnj_name}' ici.")
+        
+            # Suggestion si proche
+            available_pnjs = list(current_room.characters.keys())
+            if available_pnjs:
+                print(f"Personnages présents: {', '.join(available_pnjs)}")
+            return False
+    
+        # Parler au PNJ
+        pnj = current_room.characters[pnj_name]
+
+        # Si Amelia est encore prisonnière, dialogue spécial
+        if pnj_name == "amelie" and hasattr(pnj, 'prisoner') and pnj.prisoner:
+            print(f"🗣️  Vous parlez à Amelia (ligotée):")
+            print(f"   « Libérez-moi d'abord avec la commande 'free' ! »")
+            print(f"   « Je suis juste attachée avec des cordes... »")
+            return True
+    
+        print(f"🗣️  Vous parlez à {pnj_name.capitalize()}:")
+        print(f"   « {pnj.get_msg()} »")
+        return True
+    
+
+
+    def free(game, list_of_words, number_of_parameters):
+        """Libère Amelia en défaisant ses liens (pas besoin de clé)."""
+        if len(list_of_words) != 1:
+            print("Usage: free")
+            return False
+    
+        player = game.player
+        current_room = player.current_room
+    
+        # Vérifier si Amelia est dans la pièce
+        if "amelie" not in current_room.characters:
+            print("Il n'y a personne à libérer ici.")
+            return False
+    
+        amelia = current_room.characters["amelie"]
+    
+        # Vérifier si Amelia est déjà libre
+        if not hasattr(amelia, 'prisoner') or not amelia.prisoner:
+            print("Amelia est déjà libre.")
+            return True
+    
+        print("\n" + "🔓"*30)
+        print("VOUS DÉFAITES LES LIENS D'AMELIA !")
+        print("🔓"*30)
+    
+        print("\nVous approchez d'Amelia et commencez à dénouer les cordes...")
+        print("Les nœuds sont serrés mais vous parvenez à les desserrer.")
+        print()
+    
+        # Libérer Amelia
+        if hasattr(amelia, 'rescue'):
+            amelia.rescue()
+    
+        amelia.prisoner = False
+        amelia.rescued = True
+    
+        # Dialogue de remerciement
+        print("Amelia, libérée, se frotte les poignets :")
+        print("« Merci ! Vous m'avez sauvé la vie... »")
+        print("« Je connais cette base mieux qu'eux. Suivez-moi ! »")
+    
+        # Amelia donne un indice important
+        print("\n💡 Amelia vous chuchote :")
+        print("   « Le passage secret... derrière les caisses à l'ouest. »")
+        print("   « Tapez 'go O' pour y accéder. »")
+        print("   « Mais attention aux rats... ils sont vraiment dangereux. »")
+    
+        # Amelia devient un allié
+        game.player_companion = amelia
+    
+        # Amelia peut maintenant bouger
+        amelia.roaming = True
+    
+        # Révéler la sortie Ouest si elle était cachée
+        if "O" not in current_room.exits or current_room.exits["O"] is None:
+            # Trouver le passage secret
+            passage = None
+            for room in game.rooms:
+                if room.name == "Passage secret":
+                    passage = room
+                    break
+        
+            if passage:
+                current_room.exits["O"] = passage
+                print("\n   ✨ Le passage secret est maintenant révélé !")
+    
+        return True
+    
+    

@@ -47,12 +47,16 @@ class Player():
         self.health = 100  # Points de vie (0-100)
         self.max_health = 100
         self.wounded = False  # True si blessé
+        self.bitten_by_rat = False
+        self.bite_timer = 5  # Tours avant mort
+        self.infected = False  # Infection active
+        self.infection_damage = 10  # Dégâts par tour d'infection
 
     
     # Define the move method.
     def move(self, direction):
         # Get the next location from the exits dictionary of the current room.
-        next_location = self.current_room.exits.get(direction)  # <-- Change en get() et next_location
+        next_location = self.current_room.exits.get(direction) 
 
         # If the next location is None, print an error message and return False.
         if next_location is None:
@@ -94,7 +98,6 @@ class Player():
 
         self.current_room = next_room
         print(f"\n📍 Vous entrez dans: {self.current_room.name}")
-        print(self.current_room.get_long_description())
         return True
     
     def get_history(self):
@@ -333,19 +336,44 @@ class Player():
             print("(Il pourrait réfléchir la lumière du phare)")
             return True
         
-        # Désinfectant - pour soigner
+        # Désinfectant - pour soigner et désinfecter une morsure de rat
         elif item_name == "desinfectant":
-            print("🧴 Vous utilisez le désinfectant pour nettoyer vos blessures.")
-            print("Vous vous sentez un peu mieux.")
-            return True
+            print("🧴 VOUS UTILISEZ LE DÉSINFECTANT...")
     
-        # Autres objets génériques
-        else:
-            print(f"Vous examinez {item_name} de plus près...")
-            item_data = self.inventory[item_name]
-            print(f"Description: {item_data['description']}")
-            return True
+            # SAUVE des infections mortelles
+            if hasattr(self, 'bitten_by_rat') and self.bitten_by_rat:
+                print("   💉 VOUS NETTOYEZ LA MORSURE !")
+                print("   L'infection est stoppée net !")
         
+                self.bitten_by_rat = False
+                if hasattr(self, 'infected'):
+                    self.infected = False
+                if hasattr(self, 'bite_timer'):
+                    self.bite_timer = 5
+        
+                # Soigne un peu
+                old_health = self.health
+                self.health = min(self.max_health, self.health + 20)
+                healed = self.health - old_health
+                print(f"   Santé: {old_health} → {self.health}/{self.max_health} (+{healed})")
+        
+                print("   👍 L'infection est neutralisée !")
+            else:
+                # Soigne normalement
+                if self.health < self.max_health:
+                    old_health = self.health
+                    self.health = min(self.max_health, self.health + 40)
+                    healed = self.health - old_health
+                    print(f"   Santé: {old_health} → {self.health}/{self.max_health} (+{healed})")
+                else:
+                    print("   Vous êtes déjà en pleine forme.")
+    
+            # Consomme l'objet
+            self.remove_item("desinfectant")
+            print("   (Le désinfectant est maintenant vide)")
+    
+            return True
+ 
 
     def use_torch_with_hide(self):
         """Allume ou éteint la lampe avec système de cachette."""
@@ -359,14 +387,23 @@ class Player():
     
         if self.current_room.dark:
             if not self.current_room.light:
-                # S'allumer dans le noir
-                self.current_room.light = True
-                self.hidden = False
                 print("💡 **LA LUMIÈRE VOUS DÉNONCE**")
                 print("   Le faisceau perce les ténèbres, vous révélant des objets dissimulés.")
                 print("   Néanmoins toute présence hostile vous repérera immédiatement.")
+
+                if self.current_room.name == "Cave" and hasattr(self.current_room, 'characters'):
+                    if "amelie" in self.current_room.characters:
+                        print("\n" + "="*60)
+                    self.current_room.light_up(self)
+                    print("="*60)
+
+                self.current_room.light = True
+                self.hidden = False
+
                 print(self.current_room.get_long_description())
+
                 return True
+            
             else:
                 # S'éteindre pour se cacher
                 self.current_room.light = False
@@ -429,3 +466,54 @@ class Player():
         
         return healed
     
+    def update_infection(self):
+        """Met à jour l'état d'infection et peut tuer le joueur."""
+        if self.bitten_by_rat and self.bite_timer > 0:
+            self.bite_timer -= 1
+        
+            # Messages d'avertissement
+            if self.bite_timer == 3:
+                print("\n🔥 La morsure s'enflamme ! Infection dans 3 tours...")
+                print("   Cherchez du DÉSINFECTANT URGENCE !")
+        
+            elif self.bite_timer == 1:
+                print("\n💀 L'INFECTION SE PROPAGE ! Dernier tour avant mort...")
+                print("   DÉSINFECTANT ou vous êtes FINI !")
+                self.take_damage(5)
+        
+            # MORT si timer à 0
+            elif self.bite_timer == 0:
+                print("\n" + "="*50)
+                print("☠️  INFECTION FATALE !")
+                print("   La fièvre vous consume...")
+                print("   Les hallucinations commencent...")
+                print("="*50)
+            
+                self.infected = True
+                self.bite_timer = 999
+    
+        # Dégâts continus si infecté
+        if self.infected:
+            self.take_damage(self.infection_damage)
+        
+            # Message aléatoire d'agonie
+            agony_messages = [
+                "La fièvre vous brûle de l'intérieur...",
+                "Vous délirez... les murs bougent...",
+                "La morsure suppure du pus noir...",
+                "Votre vision se trouble..."
+            ]
+            import random
+            if random.random() < 0.3:
+                print(f"   💀 {random.choice(agony_messages)}")
+        
+            # MORT si santé à 0
+            if self.health <= 0:
+                print("\n" + "💀"*20)
+                print("VOUS ÊTES MORT !")
+                print("Cause : Infection de morsure de rat")
+                print("Solution manquée : Désinfectant")
+                print("💀"*20)
+                return True  # Le joueur est mort
+    
+        return False  # Le joueur est vivant
