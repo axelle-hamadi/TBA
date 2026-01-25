@@ -98,6 +98,7 @@ class Player():
 
         self.current_room = next_room
         print(f"\n📍 Vous entrez dans: {self.current_room.name}")
+        print(self.current_room.get_long_description())
         return True
     
     def get_history(self):
