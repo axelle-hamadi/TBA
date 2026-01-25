@@ -32,6 +32,7 @@
         False
     """
 from item import Item
+from quest import QuestManager
 
 class Player():
 
@@ -51,6 +52,10 @@ class Player():
         self.bite_timer = 5  # Tours avant mort
         self.infected = False  # Infection active
         self.infection_damage = 10  # Dégâts par tour d'infection
+        self.move_count = 0
+        self.quest_manager = QuestManager(self)
+        self.rewards = []
+        self.victory = False  # True si le joueur a gagné
 
     
     # Define the move method.
@@ -99,6 +104,17 @@ class Player():
         self.current_room = next_room
         print(f"\n📍 Vous entrez dans: {self.current_room.name}")
         print(self.current_room.get_long_description())
+        self.move_count += 1
+        
+        if hasattr(self, 'quest_manager') and self.quest_manager:
+            self.quest_manager.check_room_objectives(self.current_room.name)
+    
+        if hasattr(self, 'quest_manager') and self.quest_manager:
+            self.quest_manager.check_counter_objectives("Se déplacer", self.move_count)
+    
+        if self.current_room.name == "Cave":
+            self.check_rat_encounter()
+    
         return True
     
     def get_history(self):
@@ -214,17 +230,17 @@ class Player():
 
     ╔═══════════════════════════════════════════════════════════════╗      
     ║ ╭──────────╮     O     ╭──────────╮                           ║
-    ║ │  PLAGE   │ ───────→  │  PHARE   │                            ║
-    ║ ╰─────┬────╯(cle_phare)╰──────────╯                          ║
+    ║ │  PLAGE   │ ───────→  │  PHARE   │                           ║
+    ║ ╰─────┬────╯(cle_phare)╰──────────╯                           ║
     ║       E                                                       ║
     ║       ↓                                                       ║
     ║ ╭──────────╮     D     ╭──────────╮                           ║
-    ║ │ ENTRÉE   │ ───────→  │  CAVE    │                            ║
+    ║ │ ENTRÉE   │ ───────→  │  CAVE    │                           ║
     ║ ╰─────┬────╯ (cle_myst)╰─────┬────╯                           ║
     ║       E                      O ⭐SECRET⭐                      ║                      
     ║       ↓                      ↓                                ║ 
     ║ ╭──────────╮     E     ╭──────────╮     E     ╭──────────╮    ║  
-    ║ │ BUREAU   │ ───────→  │ COULOIR  │           │ PASSAGE  │     ║ 
+    ║ │ BUREAU   │ ───────→  │ COULOIR  │           │ PASSAGE  │    ║ 
     ║ ╰─────┬────╯           ╰─────┬────╯           ╰─────┬────╯    ║    
     ║       S                      │                      E         ║ 
     ║       ↓                      E                      ↓         ║
@@ -232,17 +248,17 @@ class Player():
     ║ │ ATELIER  │           │ CHAMBRE  │           │  PHARE   │    ║
     ║ ╰──────────╯           ╰──────────╯           ╰──────────╯    ║
     ║                              ↑                                ║
-    ║                              S                               ║
+    ║                              S                                ║
     ║                              ↑                                ║
-    ║                         ╭──────────╮                         ║
-    ║                         │ S.RADIO  │                         ║
-    ║                         ╰─────┬────╯                         ║
-    ║                               N                              ║
-    ║                               ↑                              ║
-    ║                         ╭──────────╮                         ║
-    ║                         │ S.CARTES │                         ║ 
-    ║                         ╰──────────╯                         ║    
-    ║                                                              ║
+    ║                         ╭──────────╮                          ║
+    ║                         │ S.RADIO  │                          ║
+    ║                         ╰─────┬────╯                          ║
+    ║                               N                               ║
+    ║                               ↑                               ║
+    ║                         ╭──────────╮                          ║
+    ║                         │ S.CARTES │                          ║ 
+    ║                         ╰──────────╯                          ║    
+    ║                                                               ║
     ╚═══════════════════════════════════════════════════════════════╝  
 
 """)
@@ -314,28 +330,51 @@ class Player():
         # Pièce mécanique - pour réparer
         elif item_name == "piece_mecanique":
             print("🔩 Vous examinez la pièce mécanique complexe...")
-            # Vérifier si on est au phare et s'il est cassé
-            if self.current_room.name == "Phare" and hasattr(self.current_room, 'broken') and self.current_room.broken:
-                print("🔧 La pièce s'insère parfaitement dans le mécanisme !")
-                print("✨ Le phare est maintenant opérationnel !")
-                # Logique pour réparer
+            
+            # Vérifier si on est au phare
+            if self.current_room.name == "Phare":
+                print("🔧 La pièce s'insère PARFAITEMENT dans le mécanisme du phare !")
+                print("✨ LE PHARE EST MAINTENANT OPÉRATIONNEL !")
+                
+                # Marque le phare comme réparé
+                self.current_room.repaired = True
+                self.current_room.broken = False
+                
+                print("\n💡 Le phare peut maintenant fonctionner !")
+                print("   Utilisez le 'miroir' pour réfléchir sa lumière et envoyer un signal de détresse.")
+                
+                # Consomme la pièce mécanique
+                self.remove_item("piece_mecanique")
                 return True
-    
-            print("(Elle semble provenir d'un mécanisme de phare)")
-            return True
+            else:
+                print("(Elle semble provenir d'un mécanisme de phare)")
+                return True
     
         # Miroir - pour réfléchir la lumière
         elif item_name == "miroir":
-            print("🪞 Le miroir reflète votre image...")
+            print("🪞 Le miroir reflechit la lumière...")
+            self.quest_manager.complete_objective("Prendre le miroir")
             # Vérifier si on est au phare et s'il est réparé
-            if self.current_room.name == "Phare" and hasattr(self.current_room, 'broken') and not self.current_room.broken:
-                print("🌟 Vous orientez le miroir vers le mécanisme...et là un puissant rayon de lumière jaillit !")
-                print("✨ Votre signal alertera sans doute vos alliés !")
-                # Événement spécial
+            if self.current_room.name == "Phare":
+                if hasattr(self.current_room, 'repaired') and self.current_room.repaired:
+                    print("\n" + "🌟"*50)
+                    print("🌟 VOUS ORIENTEZ LE MIROIR VERS LE MÉCANISME RÉPARÉ...")
+                    print("🌟 UN PUISSANT FAISCEAU LUMINEUX JAILLIT VERS LE CIEL !")
+                    print("🌟"*50)
+                    
+                    print("\n📡 VOTRE SIGNAL EST VISIBLE À DES KILOMÈTRES !")
+                    print("🛟 Un bateau de sauvetage aperçoit le signal...")
+                    print("🎉 VOUS ÊTES SAUVÉ !")
+                    
+                    # Marque la victoire
+                    self.victory = True
+                    return True
+                else:
+                    print("(Le mécanisme du phare semble cassé. Peut-être avez-vous besoin de le réparer d'abord?)")
+                    return True
+            else:
+                print("(Il pourrait réfléchir la lumière du phare, mais vous n'êtes pas au phare.)")
                 return True
-    
-            print("(Il pourrait réfléchir la lumière du phare)")
-            return True
         
         # Désinfectant - pour soigner et désinfecter une morsure de rat
         elif item_name == "desinfectant":
@@ -400,6 +439,9 @@ class Player():
 
                 self.current_room.light = True
                 self.hidden = False
+
+                if self.current_room.name == "Cave":
+                    self.quest_manager.complete_objective("Utiliser la lampe pour éclairer la cave")
 
                 print(self.current_room.get_long_description())
 
@@ -518,3 +560,102 @@ class Player():
                 return True  # Le joueur est mort
     
         return False  # Le joueur est vivant
+    
+    def talk_to_npc(self, npc_name):
+        """Parler à un PNJ et vérifier les quêtes."""
+        if not hasattr(self.current_room, 'characters'):
+            print(f"\n❌ Aucun PNJ ici.")
+            return False
+            
+        if npc_name in self.current_room.characters:
+            npc = self.current_room.characters[npc_name]
+            npc.talk()
+            
+            if npc_name.lower() in ["amelie", "amelia"]:
+                self.quest_manager.check_action_objectives("parler", "Amélia")
+                
+            return True
+        else:
+            print(f"\n❌ {npc_name} n'est pas ici.")
+            return False
+    
+    def check_rat_encounter(self):
+        """Check for rat encounter in the cave."""
+        import random
+        
+        # Vérifie qu'on est bien dans la cave
+        if not self.current_room or self.current_room.name != "Cave":
+            return  # Ne rien faire si pas dans la cave
+        
+        # 40% chance d'attaque
+        if random.random() < 0.4:
+            print("\n" + "🐀"*40)
+            print("🐀 ATTENTION ! UN RAT VOUS MORD DANS LA CAVE !")
+            print("🐀"*40)
+            
+            self.bitten_by_rat = True
+            self.infected = True
+            self.bite_timer = 15  # Tours avant mort
+            self.health -= 20
+            
+            print(f"\n💉 INFECTION ! Vous avez {self.bite_timer} tours pour vous soigner.")
+            print(f"❤️  Santé: {self.health}/100")
+            print(f"🚨 URGENCE : Cherchez du DÉSINFECTANT dans l'armoire de la chambre !")
+
+
+
+
+
+    def add_reward(self, reward):
+        """
+        Add a reward to the player's rewards list.
+        
+        Args:
+            reward (str): The reward to add.
+            
+        Examples:
+        
+        >>> player = Player("Bob")
+        >>> player.add_reward("Épée magique") # doctest: +NORMALIZE_WHITESPACE
+        <BLANKLINE>
+        🎁 Vous avez obtenu: Épée magique
+        <BLANKLINE>
+        >>> "Épée magique" in player.rewards
+        True
+        >>> player.add_reward("Épée magique") # Adding same reward again
+        >>> len(player.rewards)
+        1
+        """
+        if reward and reward not in self.rewards:
+            self.rewards.append(reward)
+            print(f"\n🎁 Vous avez obtenu: {reward}\n")
+
+
+    def show_rewards(self):
+        """
+        Display all rewards earned by the player.
+        
+        Examples:
+        
+        >>> player = Player("Charlie")
+        >>> player.show_rewards() # doctest: +NORMALIZE_WHITESPACE
+        <BLANKLINE>
+        🎁 Aucune récompense obtenue pour le moment.
+        <BLANKLINE>
+        >>> player.add_reward("Bouclier d'or") # doctest: +NORMALIZE_WHITESPACE
+        <BLANKLINE>
+        🎁 Vous avez obtenu: Bouclier d'or
+        <BLANKLINE>
+        >>> player.show_rewards() # doctest: +NORMALIZE_WHITESPACE
+        <BLANKLINE>
+        🎁 Vos récompenses:
+        • Bouclier d'or
+        <BLANKLINE>
+        """
+        if not self.rewards:
+            print("\n🎁 Aucune récompense obtenue pour le moment.\n")
+        else:
+            print("\n🎁 Vos récompenses:")
+            for reward in self.rewards:
+                print(f"  • {reward}")
+            print()

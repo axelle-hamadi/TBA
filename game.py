@@ -8,6 +8,7 @@ from command import Command
 from actions import Actions
 from door import Door
 from character import Character
+from quest import Quest, QuestManager
 
 DEBUG = True
 
@@ -60,6 +61,14 @@ class Game:
         self.commands["talk"] = talk
         free_cmd = Command("free", " : libérer un prisonnier ", Actions.free, 0)
         self.commands["free"] = free_cmd
+        quests_cmd = Command("quests", " : afficher la liste des quêtes", Actions.quests, 0)
+        self.commands["quests"] = quests_cmd
+        quest_cmd = Command("quest", " <titre> : afficher les détails d'une quête", Actions.quest, 1)
+        self.commands["quest"] = quest_cmd
+        activate_cmd = Command("activate", " <titre> : activer une quête", Actions.activate, 1)
+        self.commands["activate"] = activate_cmd
+        rewards_cmd = Command("rewards", " : afficher vos récompenses", Actions.rewards, 0)
+        self.commands["rewards"] = rewards_cmd
 
 
         # Setup rooms
@@ -240,6 +249,55 @@ class Game:
 
         self.player = Player(input("\nEntrez votre nom: "))
         self.player.current_room = plage # Starting room
+        self._setup_quests()
+
+
+    def _setup_quests(self):
+        """Initialize all quests."""
+        print("\n" + "="*60)
+        print("🎮 SYSTÈME DE QUÊTES INITIALISÉ")
+        print("="*60)
+        
+        # 1. QUÊTE OBJET : TROUVER LE MIROIR
+        quest_miroir = Quest(
+            title="Miroir Miroir",
+            description="Trouvez le miroir dans la chambre.",
+            objectives=[
+                "Trouver le miroir",
+                "Prendre le miroir"
+            ],
+            reward="Vision claire dans l'obscurité"
+        )
+
+        # 2. QUÊTE DÉPLACEMENT : ARRIVER AU PHARE
+        quest_phare = Quest(
+            title="La Lumière du Phare",
+            description="Atteignez le phare pour avoir une vue sur l'île.",
+            objectives=[
+                "Trouver le chemin vers le phare",
+                "Arriver au phare"
+            ],
+            reward="Carte détaillée de l'île"
+        )
+
+        # 3. QUÊTE INTERACTION : INTERAGIR AVEC AMÉLIA
+        quest_amelia = Quest(
+            title="Aide-moi !",
+            description="Amélia est prisonnière dans la cave. Aidez-la à s'échapper.",
+            objectives=[
+                "Trouver Amélia dans la cave",
+                "Parler avec Amélia",
+                "Utiliser la lampe pour éclairer la cave",
+                "Libérer Amélia"
+            ],
+            reward="Clé du passage secret"
+        )
+
+        self.player.quest_manager.add_quest(quest_miroir)
+        self.player.quest_manager.add_quest(quest_phare)
+        self.player.quest_manager.add_quest(quest_amelia)
+
+
 
     # Play the game
     def play(self):
@@ -248,6 +306,23 @@ class Game:
     
         while not self.finished:
             self.turn_count += 1
+
+            if hasattr(self.player, 'victory') and self.player.victory:
+                print("\n" + "="*60)
+                print("🎉🎉🎉 FÉLICITATIONS ! VOUS AVEZ GAGNÉ ! 🎉🎉🎉")
+                print("="*60)
+                print("\n🏆 SCÉNARIO GAGNANT COMPLET :")
+                print("   1. ✅ Vous avez trouvé la pièce mécanique")
+                print("   2. ✅ Vous avez réparé le mécanisme du phare")
+                print("   3. ✅ Vous avez utilisé le miroir pour envoyer un signal")
+                print("\n🚢 Un bateau de sauvetage arrive pour vous secourir !")
+                print("🕒 Temps total: " + str(self.turn_count) + " tours")
+                print("👣 Déplacements: " + str(self.player.move_count))
+                print("\n" + "🏁 FIN DU JEU - VOUS ÊTES SAUVÉ ! 🏁")
+                print("="*60)
+                
+                self.finished = True 
+                break
         
             # Afficher l'état d'alerte
             if self.alert_level > 0 and DEBUG:
