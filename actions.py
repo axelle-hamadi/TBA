@@ -500,20 +500,30 @@ class Actions:
 
 
     def free(game, list_of_words, number_of_parameters):
-        """Libère Amelia en défaisant ses liens (pas besoin de clé)."""
-        if len(list_of_words) != 1:
-            print("Usage: free")
+        """Libère Amelia en défaisant ses liens."""
+        # Vérifier le nombre de paramètres - accepte 0 ou 1
+        if len(list_of_words) > 2:  # "free" + éventuellement "amelia"
+            print("Usage: free  OU  free amelia")
             return False
     
         player = game.player
         current_room = player.current_room
     
+        # Chercher Amelia dans la pièce (tous les noms possibles)
+        amelia_names = ["amelie", "amelia", "amélie", "amélia"]
+        found_amelia = None
+    
+        for char_name in amelia_names:
+            if char_name in current_room.characters:
+                found_amelia = current_room.characters[char_name]
+                break
+    
         # Vérifier si Amelia est dans la pièce
-        if "amelie" not in current_room.characters:
+        if not found_amelia:
             print("Il n'y a personne à libérer ici.")
             return False
     
-        amelia = current_room.characters["amelie"]
+        amelia = found_amelia
     
         # Vérifier si Amelia est déjà libre
         if not hasattr(amelia, 'prisoner') or not amelia.prisoner:
@@ -548,7 +558,7 @@ class Actions:
     
         # Amelia devient un allié
         game.player_companion = amelia
-    
+
         # Amelia peut maintenant bouger
         amelia.roaming = True
     
@@ -560,11 +570,11 @@ class Actions:
                 if room.name == "Passage secret":
                     passage = room
                     break
-        
+
             if passage:
                 current_room.exits["O"] = passage
                 print("\n   ✨ Le passage secret est maintenant révélé !")
-    
+
         return True
     
     

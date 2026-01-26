@@ -393,7 +393,7 @@ class Player():
         
                 # Soigne un peu
                 old_health = self.health
-                self.health = min(self.max_health, self.health + 20)
+                self.health = min(self.max_health, self.health + 50)
                 healed = self.health - old_health
                 print(f"   Santé: {old_health} → {self.health}/{self.max_health} (+{healed})")
         
@@ -486,12 +486,16 @@ class Player():
 
     
     def take_damage(self, amount):
-        """Le joueur prend des dégâts."""
-        self.health = max(0, self.health - amount)
-        if self.health <= 30:
-            self.wounded = True
-            print(f"⚠️  Vous êtes blessé ! Santé: {self.health}/{self.max_health}")
-        return self.health > 0
+        """Inflige des dégâts au joueur."""
+        print(f"🔍 DEBUG take_damage: santé avant = {self.health}, dégâts = {amount}")
+        self.health -= amount
+        print(f"💔 -{amount} PV | Santé: {self.health}")
+    
+        # Avertissements selon la santé
+        if self.health <= 3:
+            print("⚠️ ⚠️ ⚠️ SANTÉ CRITIQUE !")
+        elif self.health <= 0:
+            print("💀 VOUS ÊTES MORT...")
     
     def heal(self, amount):
         """Soigne le joueur."""
@@ -511,6 +515,8 @@ class Player():
     
     def update_infection(self):
         """Met à jour l'état d'infection et peut tuer le joueur."""
+        died = False
+
         if self.bitten_by_rat and self.bite_timer > 0:
             self.bite_timer -= 1
         
@@ -557,9 +563,9 @@ class Player():
                 print("Cause : Infection de morsure de rat")
                 print("Solution manquée : Désinfectant")
                 print("💀"*20)
-                return True  # Le joueur est mort
+                died = True  # Le joueur est mort
     
-        return False  # Le joueur est vivant
+        return died  # True si mort, sinon False
     
     def talk_to_npc(self, npc_name):
         """Parler à un PNJ et vérifier les quêtes."""
